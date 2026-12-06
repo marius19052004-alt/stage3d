@@ -849,7 +849,8 @@ function syncTransforms() {
     const v = views.get(o.id);
     if (!v) continue;
     v.group.position.set(o.x, o.y, o.z);
-    v.group.rotation.y = (-o.rot * Math.PI) / 180;
+    const toRad = Math.PI / 180;
+    v.group.rotation.set(-(o.rotX || 0) * toRad, -(o.rot || 0) * toRad, -(o.rotZ || 0) * toRad, 'XYZ');
     if (v.cov) v.cov.position.set(0, -o.y + 0.04, o.d / 2);
   }
   syncBeams();
@@ -1124,14 +1125,14 @@ function moveGhost(e) {
   st.hangOnTruss(ghostObj);
   ghost.visible = true;
   ghost.position.set(ghostObj.x, ghostObj.y, ghostObj.z);
-  ghost.rotation.y = (-ghostObj.rot * Math.PI) / 180;
+  ghost.rotation.set(-(ghostObj.rotX || 0) * Math.PI / 180, -(ghostObj.rot || 0) * Math.PI / 180, -(ghostObj.rotZ || 0) * Math.PI / 180, 'XYZ');
   invalidate();
 }
 export function rotateGhost(deg) {
   if (!ghostObj) return;
   T.placeRot = (((ghostObj.rot + deg) % 360) + 360) % 360;
   ghostObj.rot = T.placeRot;
-  if (ghost) ghost.rotation.y = (-ghostObj.rot * Math.PI) / 180;
+  if (ghost) ghost.rotation.set(-(ghostObj.rotX || 0) * Math.PI / 180, -(ghostObj.rot || 0) * Math.PI / 180, -(ghostObj.rotZ || 0) * Math.PI / 180, 'XYZ');
   invalidate();
 }
 
