@@ -12,9 +12,10 @@ export const on = (n, f) => bus.addEventListener(n, e => f(e.detail));
 //   1 = première version publique
 //   2 = calques (S.groups, o.group), numéros de retour (o.num), type de sol (room.floor)
 //   4 = intensité individuelle des projecteurs (o.level, 0-100, absent = 100)
+//   5 = rotations supplémentaires autour de X et Z (o.rotX, o.rotZ ; absentes = 0)
 //   3 = plateaux et changement de plateau (S.plateaux, o.pl), fixation des projecteurs (o.mount), patch lumière DMX (o.dmxU, o.dmxA, o.dmxM), famille des voies du patch son (patch[].grp)
 // Règle : un plan plus ancien doit toujours s'ouvrir ; les champs inconnus (plan plus récent) sont conservés tels quels.
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 export function blankState() {
   return {
     app: 'Stage3D',
@@ -38,6 +39,9 @@ const MIGRATIONS = {
     if (!r.room.floor) r.room.floor = 'std';
   },
   3: () => { /* v3 -> v4 : o.level est facultatif (absent = 100 %) */ },
+  4: r => { // v4 -> v5 : rotations X/Z, nulles pour les anciens plans
+    r.objects.forEach(o => { o.rotX = finite(o.rotX, 0); o.rotZ = finite(o.rotZ, 0); });
+  },
   2: r => { // v2 -> v3 : plateaux ; o.pl, o.mount, o.dmx* et patch[].grp sont facultatifs (absents = valeurs par défaut)
     if (!Array.isArray(r.plateaux)) r.plateaux = [];
   },
@@ -65,7 +69,7 @@ function migrate(s) {
   r.objects.forEach(o => {
     const d = def(o.type);
     for (const k of ['w', 'd', 'h']) o[k] = finite(o[k], d[k]);
-    for (const k of ['x', 'y', 'z', 'rot']) o[k] = finite(o[k], 0);
+    for (const k of ['x', 'y', 'z', 'rot', 'rotX', 'rotZ']) o[k] = finite(o[k], 0);
     let id = finite(o.id, 0);
     if (id <= 0 || used.has(id)) id = ++maxId;
     o.id = id; used.add(id);
