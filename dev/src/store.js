@@ -14,7 +14,7 @@ export const on = (n, f) => bus.addEventListener(n, e => f(e.detail));
 //   4 = intensité individuelle des projecteurs (o.level, 0-100, absent = 100)
 //   3 = plateaux et changement de plateau (S.plateaux, o.pl), fixation des projecteurs (o.mount), patch lumière DMX (o.dmxU, o.dmxA, o.dmxM), famille des voies du patch son (patch[].grp)
 // Règle : un plan plus ancien doit toujours s'ouvrir ; les champs inconnus (plan plus récent) sont conservés tels quels.
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 export function blankState() {
   return {
     app: 'Stage3D',
@@ -38,6 +38,7 @@ const MIGRATIONS = {
     if (!r.room.floor) r.room.floor = 'std';
   },
   3: () => { /* v3 -> v4 : o.level est facultatif (absent = 100 %) */ },
+  4: () => { /* v4 -> v5 : rotX et rotZ sont facultatifs (absents = 0°) */ },
   2: r => { // v2 -> v3 : plateaux ; o.pl, o.mount, o.dmx* et patch[].grp sont facultatifs (absents = valeurs par défaut)
     if (!Array.isArray(r.plateaux)) r.plateaux = [];
   },
@@ -65,7 +66,7 @@ function migrate(s) {
   r.objects.forEach(o => {
     const d = def(o.type);
     for (const k of ['w', 'd', 'h']) o[k] = finite(o[k], d[k]);
-    for (const k of ['x', 'y', 'z', 'rot']) o[k] = finite(o[k], 0);
+    for (const k of ['x', 'y', 'z', 'rot', 'rotX', 'rotZ']) o[k] = finite(o[k], 0);
     let id = finite(o.id, 0);
     if (id <= 0 || used.has(id)) id = ++maxId;
     o.id = id; used.add(id);
@@ -310,7 +311,7 @@ export function newObject(type, x, z, extra = {}) {
   const d = def(type);
   const { temp, ...rest } = extra; // temp : objet fantôme, sans consommer d'identifiant
   const o = {
-    id: temp ? -1 : S.nextId++, type, x, z, y: d.y0 ?? 0, rot: d.rot0 ?? 0,
+    id: temp ? -1 : S.nextId++, type, x, z, y: d.y0 ?? 0, rot: d.rot0 ?? 0, rotX: 0, rotZ: 0,
     w: d.w, d: d.d, h: d.h, color: d.color, label: '', note: '', locked: false, manualY: false, ...(d.props || {}), ...rest,
   };
   if (d.opts) o.opt = o.opt ?? 0;
@@ -370,6 +371,19 @@ export function rotateSel(deg) {
     });
   } else os.forEach(o => { o.rot = (((o.rot + deg) % 360) + 360) % 360; });
   relift(); commit();
+}
+// Rotation um X/Z ergänzt die bestehende Y-Rotation. Die Objektposition bleibt dabei unverändert.
+export function rotateSelAxis(axis, deg) {
+  const field = axis === 'x' ? 'rotX' : axis === 'z' ? 'rotZ' : null;
+  if (!field || !Number.isFinite(Number(deg))) return;
+  const os = selObjs().filter(o => !o.locked);
+  if (!os.length) return;
+  os.forEach(o => {
+    const current = Number(o[field]) || 0;
+    o[field] = ((current + Number(deg)) % 360 + 360) % 360;
+  });
+  relift();
+  commit();
 }
 export function nudgeSel(dx, dz) {
   const os = selObjs().filter(o => !o.locked);
