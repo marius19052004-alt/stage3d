@@ -849,7 +849,13 @@ function syncTransforms() {
     const v = views.get(o.id);
     if (!v) continue;
     v.group.position.set(o.x, o.y, o.z);
-    v.group.rotation.y = (-o.rot * Math.PI) / 180;
+    // Alle drei Rotationsachsen; die Vorzeichen behalten die bisherige Y-Konvention bei.
+    v.group.rotation.set(
+      (-(o.rotX || 0) * Math.PI) / 180,
+      (-o.rot * Math.PI) / 180,
+      (-(o.rotZ || 0) * Math.PI) / 180,
+      'XYZ'
+    );
     if (v.cov) v.cov.position.set(0, -o.y + 0.04, o.d / 2);
   }
   syncBeams();
